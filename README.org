@@ -1,0 +1,47 @@
+#+title: 🌐 layout-bindings.mpv
+#+author: Frestein
+#+email: fresteinart@gmail.com
+#+description: Make mpv key bindings work across keyboard layouts.
+#+license: GPL-3.0-only
+
+* What it does
+
+=layout-bindings.mpv= is an mpv Lua script that duplicates active key bindings for another keyboard layout.
+
+Upon startup it reads the current =input-bindings= property and registers translated copies. The original bindings are left unchanged. The command bound to a key is executed unchanged; only the key name is translated.
+
+* Installation
+
+Copy or symlink =layout-bindings.lua= into mpv's scripts directory, for example =~~/scripts/=.
+
+Script repositories can also be cloned into the scripts directory, as long as mpv can find =layout-bindings.lua=.
+
+* Configuration
+
+The key mapping is currently defined in =key_mapping= in [[layout-bindings.lua]].
+
+Keys use mpv key names. Modifier keys such as =Ctrl=, =Shift=, =Alt= and =Meta= are kept unchanged. By default the script ships a Russian ЙЦУКЕН mapping for US-style key positions.
+
+Custom keymap support and ready-made keymap templates are planned.
+
+* How it works
+
+The script starts after a short delay, reads =input-bindings=, translates keys whose names appear in =key_mapping=, and registers new bindings with =mp.add_key_binding=.
+
+Bindings that contain no translatable key are ignored. Bindings added by scripts can be missed depending on when they are registered.
+
+* Known limitations
+
+- The current key mapping is hardcoded in the script.
+- Layouts that produce the same Unicode/key name as the source layout cannot be distinguished.
+- Multi-key sequences need separate verification; the current implementation does not explicitly translate every key in a sequence.
+- Key repeat cannot be inferred perfectly because mpv =input-bindings= does not expose whether an original binding is repeatable. The current script uses a small heuristic.
+- Translated bindings use =mp.add_key_binding=, so they do not override explicitly bound target keys.
+
+* Credits
+
+Inspired by [[https://github.com/zenwarr/mpv-config/blob/master/scripts/russian-layout-bindings.lua][zenwarr/mpv-config russian-layout-bindings.lua]].
+
+* License
+
+GPL 3. See [[LICENSE]].
