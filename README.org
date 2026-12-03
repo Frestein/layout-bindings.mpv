@@ -18,21 +18,33 @@ Script repositories can also be cloned into the scripts directory, as long as mp
 
 * Configuration
 
-The key mapping is currently defined in =key_mapping= in [[layout-bindings.lua]].
+Create =~~/script-opts/layout-bindings.conf=:
 
-Keys use mpv key names. Modifier keys such as =Ctrl=, =Shift=, =Alt= and =Meta= are kept unchanged. By default the script ships a Russian ЙЦУКЕН mapping for US-style key positions.
+#+begin_src ini
+keymap_file=~~/script-opts/layout-bindings-keymap-ru.conf
+#+end_src
 
-Custom keymap support and ready-made keymap templates are planned.
+=keymap_file= points to a keymap file. Keys use mpv key names. Modifier keys such as =Ctrl=, =Shift=, =Alt= and =Meta= are kept unchanged.
+
+Keymap format:
+
+#+begin_src text
+# source-key target-key
+q й
+w ц
+e у
+#+end_src
+
+Ready-made templates live in =keymaps/=. The current template is =keymaps/ru-jcuken.conf=.
 
 * How it works
 
-The script starts after a short delay, reads =input-bindings=, translates keys whose names appear in =key_mapping=, and registers new bindings with =mp.add_key_binding=.
+The script starts after a short delay, reads =input-bindings=, translates keys whose names appear in =keymap_file=, and registers new bindings with =mp.add_key_binding=.
 
 Bindings that contain no translatable key are ignored. Bindings added by scripts can be missed depending on when they are registered.
 
 * Known limitations
 
-- The current key mapping is hardcoded in the script.
 - Layouts that produce the same Unicode/key name as the source layout cannot be distinguished.
 - Multi-key sequences need separate verification; the current implementation does not explicitly translate every key in a sequence.
 - Key repeat cannot be inferred perfectly because mpv =input-bindings= does not expose whether an original binding is repeatable. The current script uses a small heuristic.

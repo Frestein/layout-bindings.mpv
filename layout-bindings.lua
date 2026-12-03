@@ -1,65 +1,53 @@
 -- Mirror key bindings for alternate keyboard layouts.
 -- SPDX-License-Identifier: GPL-3.0-only
 
-local key_mapping = {
-	q = "й",
-	w = "ц",
-	e = "у",
-	r = "к",
-	t = "е",
-	y = "н",
-	u = "г",
-	i = "ш",
-	o = "щ",
-	p = "з",
-	a = "ф",
-	s = "ы",
-	d = "в",
-	f = "а",
-	g = "п",
-	h = "р",
-	j = "о",
-	k = "л",
-	l = "д",
-	z = "я",
-	x = "ч",
-	c = "с",
-	v = "м",
-	b = "и",
-	n = "т",
-	m = "ь",
-	Q = "Й",
-	W = "Ц",
-	E = "У",
-	R = "К",
-	T = "Е",
-	Y = "Н",
-	U = "Г",
-	I = "Ш",
-	O = "Щ",
-	P = "З",
-	A = "Ф",
-	S = "Ы",
-	D = "В",
-	F = "А",
-	G = "П",
-	H = "Р",
-	J = "О",
-	K = "Л",
-	L = "Д",
-	Z = "Я",
-	X = "Ч",
-	C = "С",
-	V = "М",
-	B = "И",
-	N = "Т",
-	M = "Ь",
-	[","] = "б",
-	["."] = "ю",
-	["`"] = "ё",
-	["["] = "х",
-	["]"] = "ъ",
+local mp = require("mp")
+local mp_options = require("mp.options")
+
+local options = {
+	keymap_file = "",
 }
+
+mp_options.read_options(options, "layout-bindings")
+
+local function read_keymap(path)
+	local key_mapping = {}
+
+	if path == "" then
+		mp.msg.warn("No keymap_file configured; no translated bindings will be created")
+		return key_mapping
+	end
+
+	local expanded_path = mp.command_native({ "expand-path", path })
+	local file = io.open(expanded_path, "r")
+
+	if not file then
+		mp.msg.warn("Failed to read keymap file: " .. tostring(expanded_path))
+		return key_mapping
+	end
+
+	local contents = file:read("*a")
+	file:close()
+
+	for line in string.gmatch(contents, "[^\r\n]+") do
+		local trimmed = line:match("^%s*(.-)%s*$")
+		trimmed = trimmed:gsub("%s+#.*$", "")
+
+		if trimmed ~= "" and trimmed:sub(1, 1) ~= "#" then
+			local source, target = trimmed:match("^(%S+)%s+(%S+)%s*$")
+
+			if source and target then
+				key_mapping[source] = target
+			else
+				mp.msg.warn("Ignoring invalid keymap line: " .. trimmed)
+			end
+		end
+	end
+
+	return key_mapping
+end
+
+local key_mapping = read_keymap(options.keymap_file)
 
 local function split(inputstr, sep)
 	local result = {}
