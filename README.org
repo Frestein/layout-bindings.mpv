@@ -12,9 +12,9 @@ Upon startup it reads the current =input-bindings= property and registers transl
 
 * Installation
 
-Copy or symlink =layout-bindings.lua= into mpv's scripts directory, for example =~~/scripts/=.
+Copy or symlink [[file:layout-bindings.lua][layout-bindings.lua]] into mpv's scripts directory, for example =~~/scripts/=.
 
-Script repositories can also be cloned into the scripts directory, as long as mpv can find =layout-bindings.lua=.
+Script repositories can also be cloned into the scripts directory, as long as mpv can find [[file:layout-bindings.lua][layout-bindings.lua]].
 
 * Configuration
 
@@ -36,7 +36,7 @@ w ц
 e у
 #+end_src
 
-Ready-made templates live in =keymaps/=. The current template is =keymaps/ru-jcuken.conf=.
+Ready-made templates live in [[file:keymaps][keymaps/]]. The current template is [[file:keymaps/ru-jcuken.conf][keymaps/ru-jcuken.conf]].
 
 * How it works
 
@@ -59,4 +59,4 @@ Inspired by [[https://github.com/zenwarr/mpv-config/blob/master/scripts/russian-
 
 * License
 
-GPL 3. See [[LICENSE]].
+GPL 3. See [[file:LICENSE][LICENSE]].
