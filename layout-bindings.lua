@@ -49,16 +49,6 @@ end
 
 local key_mapping = read_keymap(options.keymap_file)
 
-local function split(inputstr, sep)
-	local result = {}
-
-	for str in string.gmatch(inputstr, "([^" .. sep .. "]+)") do
-		table.insert(result, str)
-	end
-
-	return result
-end
-
 local repeatable_commands = {
 	"sub-seek",
 	"seek",
@@ -81,23 +71,67 @@ local function guess_repeatable_command(cmd)
 	return false
 end
 
+local function split_key_parts(key)
+	local parts = {}
+
+	for part in string.gmatch(key, "([^+]+)") do
+		table.insert(parts, part)
+	end
+
+	if key == "+" or key:sub(-1) == "+" then
+		table.insert(parts, "+")
+	end
+
+	return parts
+end
+
+local function split_key_sequence(key)
+	local parts = {}
+
+	if key == "-" then
+		table.insert(parts, "-")
+		return parts
+	end
+
+	for part in string.gmatch(key, "([^-]+)") do
+		table.insert(parts, part)
+	end
+
+	if key:sub(-1) == "-" then
+		table.insert(parts, "-")
+	end
+
+	return parts
+end
+
+local function translate_key(key)
+	local parts = split_key_parts(key)
+	local translated_parts = {}
+
+	for _, part in ipairs(parts) do
+		table.insert(translated_parts, key_mapping[part] or part)
+	end
+
+	return table.concat(translated_parts, "+")
+end
+
 local function translate_keybinding(key)
-	local parts = split(key, "+")
+	local parts = split_key_sequence(key)
 	local translated_parts = {}
 	local changed = false
 
 	for _, part in ipairs(parts) do
-		local mapped = key_mapping[part]
-		if mapped then
-			table.insert(translated_parts, mapped)
+		local translated_part = translate_key(part)
+
+		table.insert(translated_parts, translated_part)
+
+		if translated_part ~= part then
 			changed = true
-		else
-			table.insert(translated_parts, part)
 		end
 	end
 
 	if changed then
-		return table.concat(translated_parts, "+")
+		return table.concat(translated_parts, "-")
 	else
 		return nil
 	end
