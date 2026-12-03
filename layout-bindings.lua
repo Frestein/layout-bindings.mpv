@@ -6,9 +6,16 @@ local mp_options = require("mp.options")
 
 local options = {
 	keymap_file = "",
+	debug = false,
 }
 
 mp_options.read_options(options, "layout-bindings")
+
+local function log_debug(message)
+	if options.debug then
+		mp.msg.info(message)
+	end
+end
 
 local function read_keymap(path)
 	local key_mapping = {}
@@ -145,6 +152,25 @@ mp.add_timeout(1, function()
 		return
 	end
 
+	local multi_key_first_keys = {}
+
+	for _, binding in ipairs(bindings) do
+		local section = binding.section or "default"
+		local is_inactive = section == "encode" or (binding.priority ~= nil and binding.priority < 0)
+
+		if binding.key and binding.cmd ~= "ignore" and not is_inactive then
+			local translated_key = translate_keybinding(binding.key)
+
+			if translated_key then
+				local sequence = split_key_sequence(translated_key)
+
+				if #sequence > 1 then
+					multi_key_first_keys[sequence[1]] = true
+				end
+			end
+		end
+	end
+
 	for index, binding in ipairs(bindings) do
 		local section = binding.section or "default"
 		local is_inactive = section == "encode" or (binding.priority ~= nil and binding.priority < 0)
@@ -153,13 +179,38 @@ mp.add_timeout(1, function()
 			local translated_key = translate_keybinding(binding.key)
 
 			if translated_key then
-				local name = "layout_bindings_translated_" .. tostring(index)
+				local sequence = split_key_sequence(translated_key)
 
-				mp.add_key_binding(translated_key, name, function()
-					mp.command(binding.cmd)
-				end, {
-					repeatable = guess_repeatable_command(binding.cmd),
-				})
+				if #sequence > 1 or not multi_key_first_keys[translated_key] then
+					local name = "layout_bindings_translated_" .. tostring(index)
+
+					log_debug(
+						"layout-bindings: MIRROR key="
+							.. binding.key
+							.. " translated_key="
+							.. translated_key
+							.. " name="
+							.. name
+							.. " cmd="
+							.. tostring(binding.cmd)
+					)
+
+					mp.add_key_binding(translated_key, name, function()
+						log_debug(
+							"layout-bindings: CALL name="
+								.. name
+								.. " key="
+								.. binding.key
+								.. " translated_key="
+								.. translated_key
+								.. " cmd="
+								.. tostring(binding.cmd)
+						)
+						mp.command(binding.cmd)
+					end, {
+						repeatable = guess_repeatable_command(binding.cmd),
+					})
+				end
 			end
 		end
 	end

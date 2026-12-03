@@ -22,9 +22,10 @@ Create =~~/script-opts/layout-bindings.conf=:
 
 #+begin_src ini
 keymap_file=~~/script-opts/layout-bindings-keymap-ru.conf
+debug=no
 #+end_src
 
-=keymap_file= points to a keymap file. Keys use mpv key names. Modifier keys such as =Ctrl=, =Shift=, =Alt= and =Meta= are kept unchanged.
+=keymap_file= points to a keymap file. =debug=yes= logs =MIRROR= and =CALL= key-binding events; =MIRROR= shows generated translated bindings, =CALL= shows real callbacks. Keys use mpv key names. Modifier keys such as =Ctrl=, =Shift=, =Alt= and =Meta= are kept unchanged.
 
 Keymap format:
 
