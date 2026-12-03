@@ -112,7 +112,10 @@ mp.add_timeout(1, function()
 	end
 
 	for index, binding in ipairs(bindings) do
-		if binding.key then
+		local section = binding.section or "default"
+		local is_inactive = section == "encode" or (binding.priority ~= nil and binding.priority < 0)
+
+		if binding.key and binding.cmd ~= "ignore" and not is_inactive then
 			local translated_key = translate_keybinding(binding.key)
 
 			if translated_key then
