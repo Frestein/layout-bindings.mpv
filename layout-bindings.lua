@@ -111,12 +111,12 @@ mp.add_timeout(1, function()
 		return
 	end
 
-	for _, binding in ipairs(bindings) do
+	for index, binding in ipairs(bindings) do
 		if binding.key then
 			local translated_key = translate_keybinding(binding.key)
 
 			if translated_key then
-				local name = binding.name or ("translated_" .. translated_key)
+				local name = "layout_bindings_translated_" .. tostring(index)
 
 				mp.add_key_binding(translated_key, name, function()
 					mp.command(binding.cmd)
