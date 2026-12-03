@@ -170,7 +170,30 @@ local function translate_keybinding(key)
 	end
 end
 
-mp.add_timeout(1, function()
+local translated_names = {}
+local rescan_pending = false
+local applying_rescan = false
+
+local own_owner = mp.get_script_name()
+local own_section = "input_" .. own_owner
+
+local function is_own_binding(binding)
+	if binding.owner and binding.owner == own_owner then
+		return true
+	end
+
+	if binding.section and binding.section == own_section then
+		return true
+	end
+
+	if binding.name and translated_names[binding.name] then
+		return true
+	end
+
+	return false
+end
+
+local function rescan()
 	local bindings = mp.get_property_native("input-bindings")
 
 	if not bindings then
@@ -178,13 +201,21 @@ mp.add_timeout(1, function()
 		return
 	end
 
+	applying_rescan = true
+
+	for name in pairs(translated_names) do
+		mp.remove_key_binding(name)
+	end
+
+	translated_names = {}
+
 	local multi_key_first_keys = {}
 
 	for _, binding in ipairs(bindings) do
 		local section = binding.section or "default"
 		local is_inactive = section == "encode" or (binding.priority ~= nil and binding.priority < 0)
 
-		if binding.key and binding.cmd ~= "ignore" and not is_inactive then
+		if not is_own_binding(binding) and binding.key and binding.cmd ~= "ignore" and not is_inactive then
 			local translated_key = translate_keybinding(binding.key)
 
 			if translated_key then
@@ -197,19 +228,25 @@ mp.add_timeout(1, function()
 		end
 	end
 
-	for index, binding in ipairs(bindings) do
+	local translation_index = 0
+
+	for _, binding in ipairs(bindings) do
 		local section = binding.section or "default"
 		local is_inactive = section == "encode" or (binding.priority ~= nil and binding.priority < 0)
 
-		if binding.key and binding.cmd ~= "ignore" and not is_inactive then
+		if not is_own_binding(binding) and binding.key and binding.cmd ~= "ignore" and not is_inactive then
 			local translated_key = translate_keybinding(binding.key)
 
 			if translated_key then
 				local sequence = split_key_sequence(translated_key)
 
 				if #sequence > 1 or not multi_key_first_keys[translated_key] then
-					local name = "layout_bindings_translated_" .. tostring(index)
+					translation_index = translation_index + 1
+
+					local name = "layout_bindings_translated_" .. tostring(translation_index)
 					local is_repeatable = guess_repeatable_command(binding.cmd)
+
+					translated_names[name] = true
 
 					log_debug(
 						"layout-bindings: MIRROR key="
@@ -243,4 +280,26 @@ mp.add_timeout(1, function()
 			end
 		end
 	end
-end)
+
+	mp.flush_keybindings()
+	applying_rescan = false
+end
+
+local function schedule_rescan()
+	if rescan_pending or applying_rescan then
+		return
+	end
+
+	rescan_pending = true
+
+	mp.add_timeout(0, function()
+		rescan_pending = false
+		rescan()
+	end)
+end
+
+mp.register_event("script-loaded", schedule_rescan)
+mp.register_event("file-loaded", schedule_rescan)
+mp.observe_property("input-bindings", "native", schedule_rescan)
+
+schedule_rescan()
