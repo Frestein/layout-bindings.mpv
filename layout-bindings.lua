@@ -57,25 +57,51 @@ end
 local key_mapping = read_keymap(options.keymap_file)
 
 local repeatable_commands = {
-	"sub-seek",
-	"seek",
-	"playlist-next",
-	"playlist-prev",
-	"add",
-	"loadfile",
+	["sub-seek"] = true,
+	["seek"] = true,
+	["playlist-next"] = true,
+	["playlist-prev"] = true,
+	["add"] = true,
+	["loadfile"] = true,
 }
+
+local command_prefixes = {
+	["osd-auto"] = true,
+	["no-osd"] = true,
+	["osd-bar"] = true,
+	["osd-msg"] = true,
+	["osd-msg-bar"] = true,
+	["raw"] = true,
+	["expand-properties"] = true,
+	["repeatable"] = true,
+	["nonrepeatable"] = true,
+	["nonscalable"] = true,
+	["async"] = true,
+	["sync"] = true,
+}
+
 local function guess_repeatable_command(cmd)
-	for _, rc in ipairs(repeatable_commands) do
-		if string.find(cmd, rc, 1, true) then
+	local first_command = (cmd or ""):match("^([^;]*)") or ""
+	local command_name
+
+	for word in first_command:gmatch("%S+") do
+		if word == "nonrepeatable" then
+			return false
+		end
+
+		if word == "repeatable" then
 			return true
+		end
+
+		if command_prefixes[word] or word:match("^osd%-") then
+			-- keep scanning for another command prefix
+		else
+			command_name = word
+			break
 		end
 	end
 
-	if string.find(cmd, "repeatable", 1, true) then
-		return true
-	end
-
-	return false
+	return command_name ~= nil and repeatable_commands[command_name] == true
 end
 
 local function split_key_parts(key)
@@ -183,6 +209,7 @@ mp.add_timeout(1, function()
 
 				if #sequence > 1 or not multi_key_first_keys[translated_key] then
 					local name = "layout_bindings_translated_" .. tostring(index)
+					local is_repeatable = guess_repeatable_command(binding.cmd)
 
 					log_debug(
 						"layout-bindings: MIRROR key="
@@ -191,6 +218,8 @@ mp.add_timeout(1, function()
 							.. translated_key
 							.. " name="
 							.. name
+							.. " repeatable="
+							.. tostring(is_repeatable)
 							.. " cmd="
 							.. tostring(binding.cmd)
 					)
@@ -208,7 +237,7 @@ mp.add_timeout(1, function()
 						)
 						mp.command(binding.cmd)
 					end, {
-						repeatable = guess_repeatable_command(binding.cmd),
+						repeatable = is_repeatable,
 					})
 				end
 			end
